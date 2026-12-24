@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ekspedisi Regu Garuda</title>
+<style>
+/* ===== 1. TEMA: merah, emas, cokelat Pramuka ===== */
+:root{--cokelat:#3d2314;--tanah:#6b4226;--merah:#a4161a;--emas:#f0b932;--khaki:#e6d3a8;--kertas:#fdf7e8}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Trebuchet MS",Verdana,sans-serif;background:var(--khaki);color:var(--cokelat);line-height:1.5}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;line-height:1.2}
+header{background:var(--cokelat);color:var(--kertas);border-bottom:8px solid var(--merah);box-shadow:0 4px 0 var(--emas);padding:20px 16px;text-align:center}
+header svg{width:150px;max-width:50%}
+header h1{color:var(--emas);font-size:clamp(1.6rem,6vw,2.6rem)}
+main{max-width:920px;margin:auto;padding:16px}
+section{margin:24px 0}
+h2{margin-bottom:10px;color:var(--merah)}
+button,.tombol{font:inherit;font-weight:bold;cursor:pointer;border:2px solid var(--cokelat);border-radius:8px;background:var(--kertas);color:var(--cokelat);padding:8px 14px}
+button:hover:not(:disabled){background:var(--emas)}
+button:focus-visible{outline:3px solid var(--merah);outline-offset:2px}
+button:disabled{opacity:.55;cursor:not-allowed}
+/* Bilah skor */
+.status{position:sticky;top:0;z-index:5;background:var(--emas);padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+progress{width:130px;accent-color:var(--merah)}
+/* Kartu anggota */
+.regu{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
+.kartu{background:var(--kertas);border:2px solid var(--tanah);border-top:10px solid var(--merah);border-radius:10px;padding:10px;text-align:center}
+.avatar{width:78px;height:78px;margin:auto;border-radius:50%;border:4px solid var(--emas);background:var(--khaki);font-size:40px;display:grid;place-items:center;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.kartu p{font-size:.85rem}
+.kartu label{display:inline-block;font-size:.75rem;margin-top:6px;text-decoration:underline;cursor:pointer}
+.kartu input{position:absolute;opacity:0;width:1px}
+.kartu label:focus-within{outline:3px solid var(--merah)}
+/* Peta: jalur putus-putus menghubungkan pos */
+.peta{display:grid;gap:14px;padding:18px;background:#c9d39a;border:3px solid var(--tanah);border-radius:16px;position:relative}
+.peta::before{content:"";position:absolute;left:50%;top:20px;bottom:20px;border-left:6px dashed var(--tanah)}
+.pos{position:relative;width:78%;text-align:left}
+.pos:nth-child(even){justify-self:end}
+.pos.aktif{background:var(--emas);border-color:var(--merah);border-width:4px}
+/* Panel soal */
+.panel{background:var(--kertas);border:3px solid var(--cokelat);border-radius:14px;padding:16px}
+.soal{border-bottom:2px dashed var(--tanah);padding:14px 0}
+.opsi{display:grid;gap:8px;margin-top:8px}
+.opsi button{text-align:left;font-weight:normal}
+.dipilih{background:var(--emas)}
+.umpan{margin-top:8px;padding:8px 12px;border-radius:8px}
+.benar{background:#d9efc4;border-left:6px solid #3f7d20}
+.salah{background:#fbdcd5;border-left:6px solid var(--merah)}
+.kompas{display:block;width:140px;margin:8px auto}
+input[type=range]{width:100%;accent-color:var(--merah)}
+/* Mode juri */
+#juri{background:var(--cokelat);color:var(--kertas);border-radius:14px;padding:16px}
+#juri h2{color:var(--emas)}
+#juri button{margin:0 6px 6px 0}
+.gulir{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+td,th{border:1px solid var(--khaki);padding:5px 8px;text-align:left;vertical-align:top}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <!-- Lambang regu: sayap dan kepala garuda (SVG asli, tanpa file eksternal) -->
+  <svg viewBox="0 0 200 100" role="img" aria-label="Lambang Regu Garuda">
+    <path fill="#f0b932" d="M92 48C70 10 35 8 5 12l24 14-19 3 27 13-18 5 30 10-14 7c25 8 45 3 57-16zM108 48c22-38 57-40 87-36l-24 14 19 3-27 13 18 5-30 10 14 7c-25 8-45 3-57-16z"/>
+    <path fill="#a4161a" stroke="#f0b932" stroke-width="3" d="M84 40q16-30 34-12l14 8-15 4q6 20-3 32l-14 22-14-22q-10-15-2-32z"/>
+    <circle cx="107" cy="32" r="3" fill="#fff"/>
+  </svg>
+  <h1>Ekspedisi Regu Garuda</h1>
+  <p>Kerja sama menguatkan langkah, kemandirian menguatkan diri.</p>
+</header>
+
+<div class="status">
+  <strong>Skor: <span id="skor">0</span></strong>
+  <progress id="bar" max="4" value="0" aria-label="Progres pos"></progress>
+  <span id="progres"></span>
+  <button id="btnSuara">🔊 Suara</button>
+  <button id="btnJuri">🎓 Mode Presentasi Juri</button>
+  <button id="btnUlang">↻ Mulai Ulang</button>
+</div>
+
+<main>
+  <section id="juri" hidden></section>
+  <section><h2>Profil Regu</h2><div class="regu" id="regu"></div>
+    <p><small>Foto hanya dibaca di browser ini dan tidak dikirim ke server mana pun.</small></p></section>
+  <section><h2>Peta Pos Petualangan</h2><div class="peta" id="peta"></div></section>
+  <section class="panel" id="panel" aria-live="polite"></section>
+</main>
+
+<script>
+"use strict";
+/* ===== 2. DATA ANGGOTA: [nama, jabatan, keahlian, ikon] ===== */
+const ANGGOTA = [
+  ["Bintang","Pemimpin Regu","Kompas & Navigasi","🧭"],
+  ["Akbarul","Wakil Pemimpin Regu","Tali-Temali & Yel-Yel","🪢"],
+  ["Roid","Sekretaris","P3K (Pertolongan Pertama)","⛑️"],
+  ["Rafa","Bendahara","PBB (Peraturan Baris-Berbaris)","🚩"],
+  ["Baginda","Anggota Termuda","Pengamat Jejak & Semangat Belajar","👣"],
+  ["Sandi","Anggota","Memasak Lapangan","🍲"],
+  ["Rafiq","Anggota","Sandi Pramuka","🔐"],
+  ["Fadlan","Anggota","Robotik","🤖"]
+];
+
+/* ===== 3. DATA SOAL =====
+   Jenis "pilih": opsi pertama [teks, alasan] adalah jawaban benar (diacak saat tampil).
+   Jenis "derajat": pemain memutar jarum kompas.                                     */
+const POS = [
+ {nama:"Navigasi & Kompas", tim:"Bintang & Baginda", soal:[
+  {jenis:"pilih", tanya:"Regu menghadap utara. Pos berikutnya ada tepat di sebelah kanan. Ke arah mana kita berjalan?",
+   opsi:[["Timur","Tepat. Saat menghadap utara, sebelah kanan adalah timur (90°)."],
+         ["Barat","Kurang tepat. Barat (270°) ada di sebelah kiri saat menghadap utara."],
+         ["Selatan","Kurang tepat. Selatan (180°) ada di belakang kita."]]},
+  {jenis:"derajat", tanya:"Baginda menemukan jejak menuju pos pada azimuth 60°. Untuk kembali ke titik awal, berapa back azimuth-nya? Putar jarumnya.",
+   jawab:240, benar:"Tepat. Jika azimuth di bawah 180°, back azimuth = azimuth + 180°, jadi 240°.",
+   salah:"Belum tepat. Arah pulang berlawanan penuh, yaitu selisih 180° dari arah pergi."}
+ ]},
+ {nama:"Tali-Temali, Yel-Yel & PBB", tim:"Akbarul & Rafa", soal:[
+  {jenis:"pilih", tanya:"Simpul apa yang tepat untuk mengawali ikatan pada tongkat?",
+   opsi:[["Simpul pangkal","Tepat. Simpul pangkal mencengkeram tongkat dan lazim menjadi awal ikatan."],
+         ["Simpul mati","Kurang tepat. Simpul mati dipakai menyambung dua tali yang sama besar."],
+         ["Simpul anyam","Kurang tepat. Simpul anyam menyambung dua tali yang berbeda besar."]]},
+  {jenis:"pilih", tanya:"Regu menghadap utara lalu Rafa memberi aba-aba “Balik kanan, GERAK!”. Sekarang regu menghadap ke…",
+   opsi:[["Selatan","Tepat. Balik kanan memutar badan 180° lewat arah kanan."],
+         ["Timur","Kurang tepat. Itu hasil “Hadap kanan” (90°)."],
+         ["Barat","Kurang tepat. Itu hasil “Hadap kiri” (90°)."]]},
+  {jenis:"pilih", tanya:"Yel-yel regu belum kompak. Apa langkah Akbarul yang paling baik?",
+   opsi:[["Sepakati aba-aba dan tempo, lalu latihan bersama","Tepat. Kekompakan lahir dari kesepakatan dan latihan semua anggota."],
+         ["Berteriak paling keras agar menutupi yang lain","Kurang tepat. Suara keras tidak membuat regu kompak."],
+         ["Meminta yang belum hafal diam saja","Kurang tepat. Setiap anggota perlu dilibatkan dan dibantu."]]}
+ ]},
+ {nama:"Sandi & P3K", tim:"Rafiq & Roid", soal:[
+  {jenis:"pilih", tanya:"Pecahkan sandi angka (A=1, B=2, …): 1 - 13 - 1 - 14",
+   opsi:[["AMAN","Tepat. 1=A, 13=M, 1=A, 14=N."],
+         ["AWAS","Kurang tepat. W adalah huruf ke-23 dan S ke-19."],
+         ["ALAT","Kurang tepat. L adalah huruf ke-12, bukan ke-13."]]},
+  {jenis:"pilih", tanya:"Seorang teman pusing dan lemas karena kelelahan, tetapi masih sadar. Apa yang dilakukan?",
+   opsi:[["Bawa ke tempat teduh, longgarkan pakaian, beri minum sedikit demi sedikit, lapor pembina","Tepat. Pantau terus. Bila pingsan atau memburuk, segera cari bantuan medis."],
+         ["Ajak tetap berjalan supaya tidak tertinggal","Kurang tepat. Memaksakan diri bisa membuat kondisinya memburuk."],
+         ["Siram air dan tinggalkan untuk beristirahat sendiri","Kurang tepat. Korban harus selalu didampingi."]]}
+ ]},
+ {nama:"Memasak Lapangan & Robotik", tim:"Sandi & Fadlan", soal:[
+  {jenis:"pilih", tanya:"Manakah cara mengelola makanan yang paling aman di perkemahan?",
+   opsi:[["Cuci tangan, pisahkan bahan mentah dan matang, masak sampai matang, tutup makanan","Tepat. Ini mencegah kuman berpindah ke makanan."],
+         ["Pakai air sungai yang jernih tanpa dimasak","Kurang tepat. Air jernih belum tentu bebas kuman."],
+         ["Simpan nasi terbuka semalaman untuk sarapan","Kurang tepat. Bakteri mudah berkembang pada makanan yang dibiarkan di suhu ruang."]]},
+  {jenis:"pilih", tanya:"Robot pencari regu memakai aturan: JIKA jarak < 20 cm, berhenti lalu belok; JIKA TIDAK, maju. Sensor membaca 12 cm. Apa aksi robot?",
+   opsi:[["Berhenti lalu belok","Tepat. 12 < 20 bernilai benar, sehingga robot menghindari rintangan."],
+         ["Terus maju","Kurang tepat. Robot maju hanya jika jarak 20 cm atau lebih."],
+         ["Mati total","Kurang tepat. Aturan itu tidak memuat perintah mematikan robot."]]}
+ ]}
+];
+
+/* ===== 4. STATE PERMAINAN ===== */
+let hasil = {};          // "pos-soal" -> {poin, coba, selesai}
+let posAktif = 0;
+let modeJuri = false;
+let bisu = false;
+let audio;
+const foto = [];         // foto lokal (hanya di memori, hilang saat halaman ditutup)
+const $ = id => document.getElementById(id);
+const TOTAL_SOAL = POS.reduce((n,p)=>n+p.soal.length,0);
+
+/* ===== 5. EFEK SUARA (Web Audio API, tanpa file audio) ===== */
+function bunyi(nada){
+  if(bisu) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if(!AC) return;
+  audio = audio || new AC();
+  audio.resume();
+  nada.forEach((frek,i)=>{
+    const o = audio.createOscillator(), g = audio.createGain();
+    const t = audio.currentTime + i*0.12;
+    o.type = "triangle"; o.frequency.value = frek;
+    g.gain.setValueAtTime(0.2,t);
+    g.gain.exponentialRampToValueAtTime(0.001,t+0.15);
+    o.connect(g); g.connect(audio.destination);
+    o.start(t); o.stop(t+0.16);
+  });
+}
+
+/* ===== 6. LOGIKA PROGRES ===== */
+const posSelesai = i => POS[i].soal.every((_,j)=>hasil[i+"-"+j]?.selesai);
+const terbuka = i => modeJuri || i===0 || posSelesai(i-1);
+const skorPos = i => POS[i].soal.reduce((n,_,j)=>n+(hasil[i+"-"+j]?.poin||0),0);
+const jumlahSelesai = () => POS.filter((_,i)=>posSelesai(i)).length;
+
+/* ===== 7. TAMPILAN ===== */
+function gambarRegu(){
+  $("regu").innerHTML = ANGGOTA.map(([nama,jabatan,ahli,ikon],i)=>`
+    <article class="kartu">
+      <div class="avatar">${foto[i] ? `<img src="${foto[i]}" alt="Foto ${nama}">` : ikon}</div>
+      <h3>${nama}</h3><p><b>${jabatan}</b></p><p>${ahli}</p>
+      <label>Unggah Foto Lokal<input type="file" accept="image/*" data-i="${i}"></label>
+    </article>`).join("");
+  // FileReader mengubah foto menjadi data URL di perangkat pengguna
+  $("regu").querySelectorAll("input").forEach(inp=>inp.onchange = () => {
+    const file = inp.files[0];
+    if(!file || !file.type.startsWith("image/")) return;
+    const pembaca = new FileReader();
+    pembaca.onload = () => { foto[inp.dataset.i] = pembaca.result; gambarRegu(); };
+    pembaca.readAsDataURL(file);
+  });
+}
+
+function gambarStatus(){
+  $("skor").textContent = POS.reduce((n,_,i)=>n+skorPos(i),0) + " / " + TOTAL_SOAL*25;
+  $("bar").value = jumlahSelesai();
+  $("progres").textContent = jumlahSelesai()+" dari 4 pos";
+  $("peta").innerHTML = POS.map((p,i)=>`
+    <button class="pos ${i===posAktif?"aktif":""}" data-i="${i}" ${terbuka(i)?"":"disabled"}>
+      ${posSelesai(i)?"✅":terbuka(i)?"⛺":"🔒"} Pos ${i+1}: ${p.nama}<br><small>${p.tim}</small>
+    </button>`).join("");
+  $("peta").querySelectorAll("button").forEach(b=>b.onclick=()=>bukaPos(+b.dataset.i));
+  if(modeJuri) gambarJuri();
+}
+
+function bukaPos(i){
+  posAktif = i;
+  const p = POS[i], panel = $("panel");
+  panel.innerHTML = `<h2>Pos ${i+1}: ${p.nama}</h2><p>Petugas: ${p.tim}</p>`;
+  p.soal.forEach((s,j)=>panel.appendChild(buatSoal(s,i,j)));
+  const kaki = document.createElement("div");
+  kaki.id = "kaki";
+  panel.appendChild(kaki);
+  gambarKaki();
+  gambarStatus();
+}
+
+function buatSoal(s,i,j){
+  const kunci = i+"-"+j;
+  const el = document.createElement("div");
+  el.className = "soal";
+  el.innerHTML = `<p><b>${j+1}. ${s.tanya}</b></p><div class="opsi"></div><div class="umpan" hidden></div>`;
+  const wadah = el.querySelector(".opsi"), umpan = el.querySelector(".umpan");
+  const sudah = () => hasil[kunci]?.selesai;
+  const tampil = (ok,teks) => {
+    umpan.hidden = false;
+    umpan.className = "umpan " + (ok?"benar":"salah");
+    umpan.textContent = (ok?"✔ ":"✘ ") + teks;
+  };
+  // Menilai jawaban: 25 poin jika benar pertama kali, 10 poin setelah mencoba lagi
+  function nilai(ok,teks){
+    const h = hasil[kunci] || (hasil[kunci]={poin:0,coba:0,selesai:false});
+    h.coba++;
+    tampil(ok,teks);
+    if(ok){
+      h.selesai = true; h.poin = h.coba===1 ? 25 : 10;
+      wadah.querySelectorAll("button,input").forEach(x=>x.disabled=true);
+      bunyi(posSelesai(i) ? [523,659,784,1047] : [660,880]);
+    } else bunyi([220,165]);
+    gambarStatus();
+    gambarKaki();
+  }
+
+  if(s.jenis==="pilih"){
+    [...s.opsi].sort(()=>Math.random()-0.5).forEach(o=>{
+      const b = document.createElement("button");
+      b.textContent = o[0];
+      b.disabled = !!sudah();
+      if(sudah() && o===s.opsi[0]) b.className = "dipilih";
+      b.onclick = () => nilai(o===s.opsi[0], o[1]);
+      wadah.appendChild(b);
+    });
+  } else {
+    wadah.innerHTML = `
+      <svg class="kompas" viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="47" fill="#fff" stroke="#3d2314" stroke-width="4"/>
+        <g font-size="11" text-anchor="middle" fill="#3d2314"><text x="50" y="16">U</text><text x="89" y="54">T</text><text x="50" y="92">S</text><text x="11" y="54">B</text></g>
+        <path class="jarum" d="M50 18L57 50H43Z" fill="#a4161a"/>
+      </svg>
+      <output></output>
+      <input type="range" min="0" max="355" step="5" value="0" aria-label="Derajat kompas">
+      <button>Kunci arah</button>`;
+    const geser = wadah.querySelector("input"), out = wadah.querySelector("output"),
+          jarum = wadah.querySelector(".jarum"), tombol = wadah.querySelector("button");
+    const putar = () => { out.textContent = geser.value+"°"; jarum.setAttribute("transform",`rotate(${geser.value} 50 50)`); };
+    if(sudah()){ geser.value = s.jawab; geser.disabled = tombol.disabled = true; }
+    geser.oninput = putar; putar();
+    tombol.onclick = () => { const ok = +geser.value===s.jawab; nilai(ok, ok?s.benar:s.salah); };
+  }
+  if(sudah()) tampil(true, s.jenis==="pilih" ? s.opsi[0][1] : s.benar);
+  return el;
+}
+
+// Tombol lanjut / ucapan selamat di bawah soal
+function gambarKaki(){
+  const kaki = $("kaki");
+  kaki.innerHTML = "";
+  if(jumlahSelesai()===4){
+    kaki.innerHTML = `<h3>🏆 Ekspedisi selesai! Salam Pramuka, Regu Garuda!</h3><p>Semua keahlian anggota saling melengkapi.</p>`;
+  } else if(posSelesai(posAktif) && posAktif<3){
+    const b = document.createElement("button");
+    b.textContent = "Lanjut ke Pos "+(posAktif+2);
+    b.onclick = () => { bukaPos(posAktif+1); $("panel").scrollIntoView(); };
+    kaki.appendChild(b);
+  }
+}
+
+/* ===== 8. MODE PRESENTASI JURI ===== */
+function gambarJuri(){
+  const baris = POS.map((p,i)=>`<tr><td>${i+1}. ${p.nama}</td><td>${p.tim}</td>
+    <td>${skorPos(i)} / ${p.soal.length*25}</td>
+    <td>${p.soal.map(s=>s.jenis==="pilih"?s.opsi[0][0]:s.jawab+"°").join("; ")}</td></tr>`).join("");
+  $("juri").innerHTML = `<h2>Mode Presentasi Juri</h2>
+    <p>Semua pos terbuka. Lompat ke:</p>
+    ${POS.map((_,i)=>`<button data-i="${i}">Pos ${i+1}</button>`).join("")}
+    <p>Rekap: ${jumlahSelesai()} dari 4 pos, ${Object.values(hasil).filter(h=>h.selesai).length} dari ${TOTAL_SOAL} tantangan, ${ANGGOTA.length} anggota.</p>
+    <div class="gulir"><table><tr><th>Pos</th><th>Tim</th><th>Skor</th><th>Kunci jawaban</th></tr>${baris}</table></div>`;
+  $("juri").querySelectorAll("button").forEach(b=>b.onclick=()=>{ bukaPos(+b.dataset.i); $("panel").scrollIntoView(); });
+}
+
+/* ===== 9. TOMBOL UTAMA ===== */
+$("btnSuara").onclick = e => {
+  bisu = !bisu;
+  e.target.textContent = bisu ? "🔇 Bisu" : "🔊 Suara";
+};
+$("btnJuri").onclick = e => {
+  modeJuri = !modeJuri;
+  $("juri").hidden = !modeJuri;
+  e.target.textContent = modeJuri ? "✖ Tutup Mode Juri" : "🎓 Mode Presentasi Juri";
+  if(!terbuka(posAktif)) posAktif = 0;
+  bukaPos(posAktif);
+  if(modeJuri) $("juri").scrollIntoView();
+};
+// Mulai ulang perlu dua ketukan agar tidak terpencet tanpa sengaja
+let yakin;
+$("btnUlang").onclick = e => {
+  const b = e.target;
+  if(!yakin){
+    b.textContent = "Ketuk lagi untuk ulang";
+    yakin = setTimeout(()=>{ yakin=null; b.textContent="↻ Mulai Ulang"; },3000);
+    return;
+  }
+  clearTimeout(yakin); yakin = null;
+  b.textContent = "↻ Mulai Ulang";
+  hasil = {};
+  bukaPos(0);
+  window.scrollTo(0,0);
+};
+
+/* ===== 10. MULAI ===== */
+gambarRegu();
+bukaPos(0);
+</script>
+</body>
+</html>
